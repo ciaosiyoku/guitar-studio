@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Install First Strum on a phone or tablet</title>
+<meta name="description" content="How to put First Strum on an iPhone, iPad, Android phone or Android tablet.">
+<meta name="apple-mobile-web-app-title" content="First Strum">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<main class="bare" id="main">
+  <a class="back" href="index.html">Open First Strum</a>
+  <h1>Install First Strum</h1>
+  <p class="lead">It’s free, there’s no account, and it works without the internet once it’s installed. It isn’t in the App Store or Google Play. You add it from your web browser.</p>
+  <div class="row" id="oneTap" hidden><button class="btn big">Install First Strum</button></div>
+
+  <section id="ios"><h2>iPhone or iPad</h2>
+    <ol class="steps">
+      <li>Open this page in <strong>Safari</strong>. (If you’re in another app, copy the address into Safari.)</li>
+      <li>Tap <strong>Share</strong>, the square with an arrow pointing up. On newer versions, tap the <strong>•••</strong> button first and then Share.</li>
+      <li>Scroll down the list and tap <strong>Add to Home Screen</strong>. If you can’t see it, tap <strong>Edit Actions</strong> or <strong>View More</strong>.</li>
+      <li>If you see <strong>Open as Web App</strong>, leave it switched on.</li>
+      <li>Tap <strong>Add</strong>. Then open First Strum from its new icon and set up a player there.</li>
+    </ol>
+    <p class="tip"><b>No sound on an iPhone or iPad?</b> Turn the volume up and switch off silent mode. Silent mode can mute web apps.</p>
+    <p class="tip"><b>Set up players after installing.</b> The installed app keeps its own progress, separate from Safari. If you’ve already started in Safari, save a backup there (Me, then Save a backup) and restore it in the installed app.</p>
+  </section>
+
+  <section id="android"><h2>Android phone or tablet</h2>
+    <ol class="steps">
+      <li>Open this page in <strong>Chrome</strong>.</li>
+      <li>Tap the <strong>⋮</strong> menu at the top right.</li>
+      <li>Tap <strong>Add to Home screen</strong>, then <strong>Install</strong>. Some versions show <strong>Install app</strong> straight away.</li>
+      <li>Open First Strum from its icon and set up a player.</li>
+    </ol>
+    <p class="muted">In Samsung Internet, open the menu and choose <strong>Add page to</strong>, then <strong>Home screen</strong>.</p>
+  </section>
+
+  <section id="desktop"><h2>Computer</h2>
+    <p>To install it on a phone or tablet, point the device’s camera at this code.</p>
+    <img src="assets/install-qr.svg" alt="QR code that opens this install page" width="190" height="190">
+    <p>To install it on this computer, use Chrome or Edge and click the install icon at the right of the address bar. In Safari on a Mac, choose <strong>File</strong>, then <strong>Add to Dock</strong>.</p>
+  </section>
+
+  <h2>Good to know</h2>
+  <ul>
+    <li><strong>Microphone.</strong> The tuner asks to use it. The sound is only used to find the pitch. Nothing is recorded or sent.</li>
+    <li><strong>Privacy.</strong> Names and progress stay on the device. There are no ads, accounts or trackers.</li>
+    <li><strong>Updates.</strong> Open the app while you’re online and it updates itself.</li>
+    <li><strong>Deleting the app deletes the progress.</strong> Save a backup first from the Me page.</li>
+    <li><strong>Handing it to a child?</strong> On an iPad or iPhone, <em>Guided Access</em> (Settings, Accessibility) keeps them in one app. On Android, look for <em>App pinning</em> in Settings.</li>
+  </ul>
+</main>
+<script>
+  (function () {
+    var ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
+    var first = document.getElementById(ios ? 'ios' : android ? 'android' : 'desktop'), ref = document.getElementById('ios'); if (first !== ref) ref.parentNode.insertBefore(first, ref);
+    var box = document.getElementById('oneTap'), ev; addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); ev = e; box.hidden = false; }); box.querySelector('button').onclick = function () { if (ev) { ev.prompt(); box.hidden = true; } };
+    try { var s = JSON.parse(localStorage.getItem('first-strum-v1')); if (s) { document.documentElement.dataset.theme = s.settings.theme; } } catch (e) { /* use the device's own look */ }
+    if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(function () {});
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+# macOS and Windows
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Node (only needed if you add tools)
+node_modules/
+npm-debug.log*
+
+# Test output
+coverage/
+playwright-report/
+test-results/
+screenshots/
+
+# Secrets
+.env
+.env.*
+
+# Private: never commit your family's names or progress
+first-strum-backup-*.json
+*.backup.json
+guitar-practice*.ics
+private/

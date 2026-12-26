@@ -1,0 +1,18 @@
+/* Offline support. The whole app is saved when it is first opened from a website.
+   Online: the newest file wins. Offline or slow: the saved copy is used. */
+/* list:start */
+const CACHE = 'first-strum-a08d28b632';
+const FILES = ["index.html","install.html","manifest.webmanifest","css/app.css","js/app.js","js/audio.js","js/data/adventures.js","js/data/art.js","js/data/lessons-1.js","js/data/lessons-2.js","js/data/songs.js","js/data/teach.js","js/music.js","js/progress.js","js/store.js","js/widgets.js","assets/fonts/Poppins-Bold.woff2","assets/fonts/Poppins-Medium.woff2","assets/fonts/Poppins-Regular.woff2","assets/fonts/Poppins-SemiBold.woff2","assets/icon-192.png","assets/icon-512.png","assets/img/a_anchor.webp","assets/img/a_barre.webp","assets/img/a_boom.webp","assets/img/a_capo.webp","assets/img/a_clap.webp","assets/img/a_ear.webp","assets/img/a_em.webp","assets/img/a_freeze.webp","assets/img/a_hug.webp","assets/img/a_ladder.webp","assets/img/a_lion.webp","assets/img/a_mic.webp","assets/img/a_mute.webp","assets/img/a_pima.webp","assets/img/a_qa.webp","assets/img/a_rain.webp","assets/img/a_rainbow.webp","assets/img/a_row.webp","assets/img/a_six.webp","assets/img/a_song.webp","assets/img/a_spider.webp","assets/img/a_stairs.webp","assets/img/a_story.webp","assets/img/a_strum.webp","assets/img/a_swap.webp","assets/img/arch.webp","assets/img/badges.webp","assets/img/band.webp","assets/img/bend.webp","assets/img/blues12.webp","assets/img/box.webp","assets/img/c_barre.webp","assets/img/c_first8.webp","assets/img/c_move7.webp","assets/img/c_power.webp","assets/img/c_seven.webp","assets/img/c_triad.webp","assets/img/care.webp","assets/img/chain.webp","assets/img/fnum.webp","assets/img/gig.webp","assets/img/harm.webp","assets/img/jobs.webp","assets/img/legato.webp","assets/img/modes.webp","assets/img/n_caged.webp","assets/img/n_first.webp","assets/img/n_gmaj.webp","assets/img/n_pent.webp","assets/img/n_roots.webp","assets/img/parts.webp","assets/img/pick.webp","assets/img/press.webp","assets/img/restring.webp","assets/img/rhythm.webp","assets/img/safe.webp","assets/img/setlist.webp","assets/img/sit.webp","assets/img/sizes.webp","assets/img/staff.webp","assets/img/staffopen.webp","assets/img/stand.webp","assets/img/strum16.webp","assets/img/strum3.webp","assets/img/tabx.webp","assets/img/tune.webp","assets/img/types.webp","assets/img/z_cycle.webp","assets/img/z_keys.webp","assets/img/z_majmin.webp","assets/install-qr.svg"];
+/* list:end */
+self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('first-strum-') && x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
+self.addEventListener('fetch', e => {
+  const url = new URL(e.request.url); if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  const saved = () => caches.match(e.request, { ignoreSearch: true }).then(r => r || (e.request.mode === 'navigate' ? caches.match('index.html') : undefined));
+  if (/\.(webp|woff2|png|svg)$/.test(url.pathname)) { e.respondWith(saved().then(r => r || fetch(e.request))); return; }
+  e.respondWith(new Promise(done => {
+    let settled = false; const give = r => { if (!settled && r) { settled = true; done(r); } };
+    const slow = setTimeout(() => saved().then(give), 2500);
+    fetch(e.request).then(r => { clearTimeout(slow); if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } give(r); }).catch(() => { clearTimeout(slow); saved().then(r => give(r || Response.error())); });
+  }));
+});
