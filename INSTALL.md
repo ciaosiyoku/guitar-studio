@@ -1,8 +1,8 @@
-# Installing First Strum
+# Installing Guitar Studio
 
-First Strum is a web app. You add it from your browser, not from the App Store or Google Play. After that it has its own icon, opens full screen and works without the internet.
+Guitar Studio is a web app. You add it from your browser, not from the App Store or Google Play. After that it has its own icon, opens full screen and works without the internet.
 
-**Easiest way:** open https://ciaosiyoku.github.io/first-strum/install.html on the device. It shows the steps for that device first. On a computer, the page has a QR code you can scan with a phone or tablet.
+**Easiest way:** open https://ciaosiyoku.github.io/guitar-studio/install.html on the device. It shows the steps for that device first. On a computer, the page has a QR code you can scan with a phone or tablet.
 
 ## iPhone and iPad
 
@@ -11,7 +11,7 @@ First Strum is a web app. You add it from your browser, not from the App Store o
 3. Scroll down and tap **Add to Home Screen**.
 4. If you see **Open as Web App**, leave it on.
 5. Tap **Add**.
-6. Open First Strum from its icon, then set up a player.
+6. Open Guitar Studio from its icon, then set up a player.
 
 Set up players in the installed app, not in Safari. They keep separate progress. If you've already started in Safari, use **Me > Save a backup** there and **Me > Restore a backup** in the installed app.
 
@@ -22,7 +22,7 @@ Set up players in the installed app, not in Safari. They keep separate progress.
 1. Open the link above in **Chrome**.
 2. Tap the **⋮** menu.
 3. Tap **Add to Home screen**, then **Install**. Some versions show **Install app** instead.
-4. Open First Strum from its icon, then set up a player.
+4. Open Guitar Studio from its icon, then set up a player.
 
 In Samsung Internet, use the menu, then **Add page to > Home screen**.
 

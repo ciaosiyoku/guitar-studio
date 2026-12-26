@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1 (26 December 2026)
+
+- Renamed from First Strum to Guitar Studio. Progress and backups from the old name still work.
+- The web address is now https://ciaosiyoku.github.io/guitar-studio/
+
 ## 1.0.0 (26 December 2026)
 
 First version.

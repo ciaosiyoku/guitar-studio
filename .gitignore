@@ -23,6 +23,7 @@ screenshots/
 .env.*
 
 # Private: never commit your family's names or progress
+guitar-studio-backup-*.json
 first-strum-backup-*.json
 *.backup.json
 guitar-practice*.ics

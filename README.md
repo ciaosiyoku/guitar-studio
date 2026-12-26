@@ -1,10 +1,10 @@
-# First Strum
+# Guitar Studio
 
 An interactive app for learning guitar, from the first strum to the first gig. It's made for complete beginners: young children (with a grown-up), older children, teens, adults and groups of friends.
 
-**Open it:** https://ciaosiyoku.github.io/first-strum/
+**Open it:** https://ciaosiyoku.github.io/guitar-studio/
 
-**Install it on a phone or tablet:** https://ciaosiyoku.github.io/first-strum/install.html (full steps in [INSTALL.md](INSTALL.md))
+**Install it on a phone or tablet:** https://ciaosiyoku.github.io/guitar-studio/install.html (full steps in [INSTALL.md](INSTALL.md))
 
 It's free, has no ads or accounts, and works without the internet once it's installed.
 

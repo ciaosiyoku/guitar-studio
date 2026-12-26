@@ -1,13 +1,13 @@
 /* Saving and loading. Everything stays on this device, in the browser's own storage. */
 window.FS = window.FS || {};
 (function () {
-  const KEY = 'first-strum-v1';
+  const KEY = 'guitar-studio-v1', OLD_KEY = 'first-strum-v1'; // the app's first name was First Strum
   const blank = () => ({ version: 1, players: [], current: null, settings: { theme: 'auto', volume: 0.8, text: 'normal' } });
   let state = blank(), persistent = true;
 
   function load() {
     try {
-      const raw = localStorage.getItem(KEY);
+      const raw = localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY);
       if (raw) state = Object.assign(blank(), JSON.parse(raw));
     } catch (e) { persistent = false; }
   }
@@ -62,7 +62,7 @@ window.FS = window.FS || {};
   function exportData() { return JSON.stringify(state, null, 1); }
   function importData(text) {
     const d = JSON.parse(text);
-    if (!d || !Array.isArray(d.players) || d.players.some(p => typeof p.name !== 'string' || !p.lessons || !p.log)) throw new Error('This file isn’t a First Strum backup.');
+    if (!d || !Array.isArray(d.players) || d.players.some(p => typeof p.name !== 'string' || !p.lessons || !p.log)) throw new Error('This file isn’t a Guitar Studio backup.');
     state = Object.assign(blank(), d); if (!player() && state.players[0]) state.current = state.players[0].id; save();
   }
 

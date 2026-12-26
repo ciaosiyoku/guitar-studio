@@ -1,6 +1,6 @@
 # Privacy
 
-First Strum doesn't collect anything.
+Guitar Studio doesn't collect anything.
 
 - **What's stored:** players' names, characters, settings, notes, scores and practice minutes. It's kept in the browser's storage on your own device.
 - **What's sent:** nothing. There are no accounts, ads, analytics or trackers. The app only downloads its own files from the website that hosts it.

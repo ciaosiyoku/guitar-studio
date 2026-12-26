@@ -1,6 +1,6 @@
 {
-  "name": "First Strum: learn guitar",
-  "short_name": "First Strum",
+  "name": "Guitar Studio: learn guitar",
+  "short_name": "Guitar Studio",
   "description": "Interactive guitar lessons for children, adults and groups.",
   "start_url": "./index.html",
   "display": "standalone",
