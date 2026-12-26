@@ -35,13 +35,13 @@ window.FS = window.FS || {};
     for (let i = 0; i < 5; i++) s += `<line x1="30" x2="130" y1="${30 + i * 32}" y2="${30 + i * 32}" stroke="var(--line2)" stroke-width="2"/>`;
     for (let i = 0; i < 6; i++) s += `<line data-line="${i}" x1="${X(i)}" x2="${X(i)}" y1="30" y2="158" stroke="var(--ink)" stroke-width="${3 - i * 0.32}"/>`;
     s += base === 1 ? `<rect x="28" y="24" width="104" height="8" fill="var(--ink)"/>` : `<text x="${L ? 140 : 20}" y="51" text-anchor="${L ? 'start' : 'end'}" class="small">${base}fr</text>`;
-    if (c.bar) { const [f, a, b] = c.bar, x1 = Math.min(X(6 - a), X(6 - b)), x2 = Math.max(X(6 - a), X(6 - b)); s += `<rect x="${x1 - 10}" y="${Y(f) - 10}" width="${x2 - x1 + 20}" height="20" rx="10" fill="${FINGER[1]}"/>`; }
+    if (c.bar) { const [f, a, b] = c.bar, x1 = Math.min(X(6 - a), X(6 - b)), x2 = Math.max(X(6 - a), X(6 - b)); s += `<g data-g="1" data-st="${a}" data-fr="${f}"><rect x="${x1 - 10}" y="${Y(f) - 10}" width="${x2 - x1 + 20}" height="20" rx="10" fill="${FINGER[1]}"/></g>`; }
     c.f.forEach((f, i) => {
       if (f == null) s += `<path d="M${X(i) - 4} 11l8 8m0-8l-8 8" stroke="var(--mute)" stroke-width="2.4"/>`;
-      else if (f === 0) s += `<circle cx="${X(i)}" cy="15" r="5" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+      else if (f === 0) s += (hl.includes(i) ? `<circle cx="${X(i)}" cy="15" r="10" fill="#F2A93B"/>` : '') + `<circle cx="${X(i)}" cy="15" r="5" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
       else {
         if (hl.includes(i)) s += `<circle cx="${X(i)}" cy="${Y(f)}" r="14.5" fill="#F2A93B"/>`;
-        s += `<circle cx="${X(i)}" cy="${Y(f)}" r="10.5" fill="${FINGER[c.g[i]] || FINGER[0]}"/>` + (c.g[i] ? `<text x="${X(i)}" y="${Y(f) + 5}" text-anchor="middle" class="dot">${c.g[i]}</text>` : '');
+        s += `<g ${c.g[i] ? `data-g="${c.g[i]}" data-st="${6 - i}" data-fr="${f}"` : ''}><circle cx="${X(i)}" cy="${Y(f)}" r="10.5" fill="${FINGER[c.g[i]] || FINGER[0]}"/>` + (c.g[i] ? `<text x="${X(i)}" y="${Y(f) + 5}" text-anchor="middle" class="dot">${c.g[i]}</text>` : '') + '</g>';
       }
     });
     return s + `</svg>`;

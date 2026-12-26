@@ -103,21 +103,27 @@ window.FS = window.FS || {};
 
   /* ---------- chord explorer ---------- */
   W.chord = (el, o, done) => {
-    const list = o.chords; let cur = 0; const heard = new Set();
+    const list = o.chords, tid = []; let cur = 0; const heard = new Set();
     el.innerHTML = `${list.length > 1 ? `<div class="chips" role="group" aria-label="Choose a chord">${list.map((c, i) => `<button data-i="${i}">${esc(c.replace('tiny ', 'Tiny ').replace('small ', 'Small ').replace('easy ', 'Easy ').replace(' move', ' (movable)').replace(' barre', ' (barre)'))}</button>`).join('')}</div>` : ''}<div class="chordstage"><div data-box></div><div data-info></div></div>`;
     const words = ['', 'pointer', 'middle', 'ring', 'pinky'];
     const show = i => {
-      cur = i; const n = list[i], c = M.CHORDS[n]; $$(el, '.chips button').forEach((b, k) => b.setAttribute('aria-pressed', k === i)); $(el, '[data-box]').innerHTML = M.chordBox(n, { w: 210 });
+      cur = i; tid.forEach(clearTimeout); tid.length = 0; const n = list[i], c = M.CHORDS[n]; $$(el, '.chips button').forEach((b, k) => b.setAttribute('aria-pressed', k === i)); $(el, '[data-box]').innerHTML = M.chordBox(n, { w: 210 });
       const fing = c.bar ? [`Finger 1 lies flat across strings ${c.bar[1]} to ${c.bar[2]} at fret ${c.bar[0]}.`] : [];
       c.g.forEach((g, k) => { if (g && !(c.bar && g === 1 && c.f[k] === c.bar[0])) fing.push(`Finger ${g} (${words[g]}): string ${6 - k}, fret ${c.f[k]}.`); });
       const skip = c.f.map((f, k) => f == null ? 6 - k : null).filter(Boolean);
-      $(el, '[data-info]').innerHTML = `<ol class="steps small">${fing.map(f => `<li>${f}</li>`).join('') || '<li>No fingers needed!</li>'}<li>${skip.length ? `Don’t play string${skip.length > 1 ? 's' : ''} ${skip.join(', ')}.` : 'Strum all six strings.'}</li></ol><p class="muted">Notes: ${M.chordNotes(n).join(', ')}</p><div class="row"><button class="btn" data-strum>Strum</button><button class="btn ghost" data-each>One string at a time</button></div>`;
+      $(el, '[data-info]').innerHTML = `<ol class="steps small">${fing.map(f => `<li>${f}</li>`).join('') || '<li>No fingers needed!</li>'}<li>${skip.length ? `Don’t play string${skip.length > 1 ? 's' : ''} ${skip.join(', ')}.` : 'Strum all six strings.'}</li></ol><p class="muted">Notes: ${M.chordNotes(n).join(', ')}</p><div class="row"><button class="btn" data-strum>Strum</button><button class="btn ghost" data-each>One string at a time</button>${fing.length ? '<button class="btn ghost" data-watch>Watch the fingers land</button>' : ''}</div><p class="say left" data-cap aria-live="polite"></p>`;
       const play = () => { A.strum(c.f); heard.add(n); if (heard.size === list.length) done(1, 'Heard every chord'); };
       const bx = $(el, '.chordbox'); bx.onclick = play; bx.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(); } }; $(el, '[data-strum]').onclick = play;
+      const wb = $(el, '[data-watch]'); if (wb) wb.onclick = () => {
+        tid.forEach(clearTimeout); tid.length = 0; const bx2 = $(el, '.chordbox'), marks = $$(bx2, '[data-g]'), cap = $(el, '[data-cap]'); marks.forEach(m => m.classList.add('away'));
+        const order = [...new Set(marks.map(m => m.dataset.g))].sort((a, b) => (c.bar ? a - b : 0) || Math.max(...marks.filter(m => m.dataset.g === b).map(m => +m.dataset.st)) - Math.max(...marks.filter(m => m.dataset.g === a).map(m => +m.dataset.st)));
+        order.forEach((g, k) => later(tid, () => { marks.filter(m => m.dataset.g === g).forEach(m => { m.classList.remove('away'); m.classList.add('land'); }); const mk = marks.find(m => m.dataset.g === g); cap.textContent = c.bar && g === '1' ? `Finger 1 lies flat across fret ${c.bar[0]}.` : `Finger ${g}, the ${words[g]}, on string ${mk.dataset.st}, fret ${mk.dataset.fr}.`; if (o.kid) FS.speak(cap.textContent); }, 500 + k * 1700));
+        later(tid, () => { cap.textContent = 'Now strum.'; marks.forEach(m => m.classList.remove('land')); play(); }, 500 + order.length * 1700);
+      };
       $(el, '[data-each]').onclick = () => { A.strum(c.f, 0, { spread: .42 }); heard.add(n); if (heard.size === list.length) done(1, 'Heard every chord'); };
     };
     $$(el, '.chips button').forEach((b, i) => b.onclick = () => { show(i); A.strum(M.CHORDS[list[i]].f); heard.add(list[i]); if (heard.size === list.length) done(1, 'Heard every chord'); }); show(0);
-    return { stop: () => A.stopAll() };
+    return { stop: () => { tid.forEach(clearTimeout); A.stopAll(); } };
   };
 
   /* ---------- name that chord ---------- */
@@ -152,17 +158,20 @@ window.FS = window.FS || {};
   const PATTERNS = { walk: ['Steady walk', 'D-D-D-D-'], skip: ['Walk and skip', 'D-DUD-DU'], camp: ['Campfire', 'D-DU-UDU'], waltz: ['Waltz', 'B-D-D-'], boom: ['Boom-chick', 'B-D-b-D-'], six: ['Sixteenth groove', 'D-DU-UDUD-DU-UDU'], shuffle: ['Blues shuffle', 'D-UD-UD-UD-U'] };
   W.strum = (el, o, done) => {
     const names = o.patterns || Object.keys(PATTERNS); let p = names[0], bpm = o.bpm || 70, chord = o.chord || 'Em', hear = true, player = null, bars = 0;
-    el.innerHTML = `${names.length > 1 ? `<div class="chips" role="group" aria-label="Pattern">${names.map(n => `<button data-p="${n}">${PATTERNS[n][0]}</button>`).join('')}</div>` : ''}<div class="arrows" aria-hidden="true"></div><p class="say" aria-live="polite"></p><div class="row"><button class="btn" data-go>Start</button><label class="check"><input type="checkbox" data-hear checked> Play the strums for me</label><label class="field inline">Chord <select data-ch>${['Muted', 'Em', 'Am', 'E', 'A', 'D', 'G', 'C', 'tiny C'].map(c => `<option ${c === chord ? 'selected' : ''}>${c}</option>`).join('')}</select></label></div>${range('bpm', 'Speed', 40, 130, bpm, ' beats a minute')}`;
+    el.innerHTML = `${names.length > 1 ? `<div class="chips" role="group" aria-label="Pattern">${names.map(n => `<button data-p="${n}">${PATTERNS[n][0]}</button>`).join('')}</div>` : ''}<div class="strumview" aria-hidden="true"><svg viewBox="0 0 420 170" preserveAspectRatio="xMidYMid meet">${[0, 1, 2, 3, 4, 5].map(i => `<line data-sl="${i}" x1="-900" x2="1320" y1="${48 + i * 15}" y2="${48 + i * 15}" stroke-width="${4.4 - i * .6}"/>`).join('')}<g class="shand">${FS.art.strumhand}</g></svg></div><div class="arrows" aria-hidden="true"></div><p class="say" aria-live="polite"></p><div class="row"><button class="btn" data-go>Start</button><label class="check"><input type="checkbox" data-hear checked> Play the strums for me</label><label class="field inline">Chord <select data-ch>${['Muted', 'Em', 'Am', 'E', 'A', 'D', 'G', 'C', 'tiny C'].map(c => `<option ${c === chord ? 'selected' : ''}>${c}</option>`).join('')}</select></label></div>${range('bpm', 'Speed', 40, 130, bpm, ' beats a minute')}`;
     const say = $(el, '.say'), per = n => n === 'six' ? 4 : n === 'shuffle' ? 3 : 2;
     const draw = () => { const s = PATTERNS[p][1], k = per(p), lab = k === 4 ? ['', 'e', '&', 'a'] : k === 3 ? ['', '', 'a'] : ['', '&']; $(el, '.arrows').innerHTML = [...s].map((c, i) => `<span data-i="${i}" class="${c === '-' ? 'gap' : c === 'U' ? 'up' : 'dn'}"><b>${c === 'D' ? '↓' : c === 'U' ? '↑' : c === '-' ? '' : '●'}</b><small>${i % k === 0 ? i / k + 1 : lab[i % k]}</small></span>`).join(''); $$(el, '[data-p]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === p)); say.textContent = p === 'waltz' || p === 'boom' ? 'A dot is one bass string. An arrow is a strum.' : p === 'walk' ? 'Down on every beat. Let your arm swing.' : 'An empty box means your hand moves but misses the strings.'; };
+    /* The hand swings all the time. It lifts off the strings when the pattern leaves a gap. */
+    const hand = $(el, '.shand'), rest = () => { hand.style.transform = 'translate(230px,24px)'; hand.style.opacity = 1; };
+    const moveHand = (b, k, s) => { const swing = k === 4 ? b * 2 : b, ph = swing % 1, y = 78 + 62 * Math.sin(2 * Math.PI * ph), step = Math.round(b * k) % s.length, hit = s[step] !== '-'; hand.style.transform = `translate(${hit ? 230 : 246}px,${y - 8}px) scale(${hit ? 1 : 1.12})`; hand.style.opacity = hit ? 1 : .5; };
     const start = () => {
       stop(); const s = PATTERNS[p][1], k = per(p), len = s.length / k, ev = [], fr = chord === 'Muted' ? null : M.CHORDS[chord].f; bars = 0;
       [...s].forEach((c, i) => { if (c === '-') return; ev.push({ b: i / k, play: t => { if (!hear) return; if (!fr) { A.mute(t); return; } if (c === 'B' || c === 'b') { const st = M.strings(M.CHORDS[chord]), q = c === 'B' ? st[0] : st[Math.min(2, st.length - 1)]; A.pluck(M.midi(q.s, q.f), t, .65); } else A.strum(fr, t, { up: c === 'U', vel: i % (k * 2) === 0 ? .5 : .38 }); } }); }); for (let i = 0; i < len; i++) ev.push({ b: i, play: t => A.click(t, i === 0) });
-      let last = -1; player = new A.Player({ events: ev, beats: len, bpm, loop: true, countIn: 4, meter: len === 3 ? 3 : 4, onBeat: (b, c) => { if (c) { say.textContent = `Ready… ${Math.ceil(-b)}`; return; } const i = Math.floor(b * k + .08) % s.length; if (i !== last) { if (i < last) { bars++; if (bars === 8) done(1, `${PATTERNS[p][0]} for 8 bars`); say.textContent = `${bars} bars in time with the click`; } last = i; $$(el, '.arrows span').forEach((x, j) => x.classList.toggle('now', j === i)); } } }); player.start(); $(el, '[data-go]').textContent = 'Stop';
+      let last = -1; player = new A.Player({ events: ev, beats: len, bpm, loop: true, countIn: 4, meter: len === 3 ? 3 : 4, onBeat: (b, c) => { if (c) { say.textContent = `Ready… ${Math.ceil(-b)}`; return; } moveHand(b, k, s); const i = Math.floor(b * k + .08) % s.length; if (i !== last) { if (i < last) { bars++; if (bars === 8) done(1, `${PATTERNS[p][0]} for 8 bars`); say.textContent = `${bars} bars in time with the click`; } last = i; $$(el, '.arrows span').forEach((x, j) => x.classList.toggle('now', j === i)); } } }); player.start(); $(el, '[data-go]').textContent = 'Stop';
     };
-    const stop = () => { if (player) { player.stop(); player = null; } A.stopAll(); $(el, '[data-go]').textContent = 'Start'; $$(el, '.arrows .now').forEach(x => x.classList.remove('now')); };
+    const stop = () => { if (player) { player.stop(); player = null; } A.stopAll(); $(el, '[data-go]').textContent = 'Start'; rest(); $$(el, '.arrows .now').forEach(x => x.classList.remove('now')); };
     $(el, '[data-go]').onclick = () => player ? stop() : start(); $$(el, '[data-p]').forEach(b => b.onclick = () => { p = b.dataset.p; const r = !!player; stop(); draw(); if (r) start(); });
-    $(el, '[data-hear]').onchange = e => { hear = e.target.checked; }; $(el, '[data-ch]').onchange = e => { chord = e.target.value; if (player) start(); }; bindRange(el, 'bpm', v => { bpm = v; if (player) player.setBpm(v); }); draw();
+    $(el, '[data-hear]').onchange = e => { hear = e.target.checked; }; $(el, '[data-ch]').onchange = e => { chord = e.target.value; if (player) start(); }; bindRange(el, 'bpm', v => { bpm = v; if (player) player.setBpm(v); }); draw(); rest();
     return { stop };
   };
 
@@ -239,7 +248,7 @@ window.FS = window.FS || {};
     }
     const tuneEv = []; if (s.tune) { let b = 0; s.tune.split(' ').forEach(x => { const [m, d] = x.split(':').map(Number); const at = b; tuneEv.push({ b: at, play: (t, spb) => A.pluck(m, t, .72, d * spb * .95) }); b += d; }); }
     let tune = !!s.tune;
-    el.innerHTML = `<div class="songplayer"><p class="count" aria-live="polite">${s.about}</p>${html}<div class="row"><button class="btn big" data-go>Play</button><label class="check"><input type="checkbox" data-g checked> ${s.kind === 'tab' ? 'Play the notes for me' : 'Strum for me'}</label>${s.tune ? '<label class="check"><input type="checkbox" data-t checked> Play the tune</label>' : ''}<label class="check"><input type="checkbox" data-c checked> Click</label></div>${range('sp', 'Speed', 40, 130, Math.round(bpm / base * 100), '%')}<p class="muted">${s.kind === 'tab' ? 'Tap a bar to loop it. Tap it again to play the whole tune.' : 'Tap a chord to hear it.'}</p>${used.length && s.kind !== 'tab' ? `<div class="chordrow">${used.map(c => M.chordCard(c, { w: 116 })).join('')}</div>` : ''}</div>`;
+    el.innerHTML = `<div class="songplayer"><p class="count" aria-live="polite">${s.about}</p>${html}<div class="row"><button class="btn big" data-go>Play</button><label class="check"><input type="checkbox" data-g checked> ${s.kind === 'tab' ? 'Play the notes for me' : 'Strum for me'}</label>${s.tune ? '<label class="check"><input type="checkbox" data-t checked> Play the tune</label>' : ''}<label class="check"><input type="checkbox" data-c checked> Click</label></div>${range('sp', 'Speed', 40, 130, Math.round(bpm / base * 100), '%')}<p class="muted">${s.kind === 'tab' ? 'Tap a bar to loop it. Tap it again to play the whole tune.' : 'Tap a chord to hear it.'}</p>${used.length && s.kind !== 'tab' ? `<div class="chordrow">${used.map(c => M.chordCard(c, { w: 116 })).join('')}</div>` : ''}${FS.canListen(s) && !o.nocheck ? `<p class="checkplay"><a class="btn ghost" href="#/listen/${s.id}">Check my playing with the microphone</a></p>` : ''}</div>`;
     const count = $(el, '.count'), tn = $$(el, '.tn'), segs = $$(el, '.seg');
     const lit = b => { let act = null; tn.forEach(x => { const on = b != null && +x.dataset.b <= b + .02; x.classList.remove('now'); if (on) act = x; }); if (act) { act.classList.add('now'); const sv = act.closest('svg'); if (sv !== lit.sv) { lit.sv = sv; const r = sv.getBoundingClientRect(); if (r.bottom > innerHeight - 90 || r.top < 60) sv.scrollIntoView({ block: 'center', behavior: 'smooth' }); } } segs.forEach(x => { const on = b != null && b >= +x.dataset.b - .02 && b < +x.dataset.e - .02; if (on && !x.classList.contains('now')) { const r = x.getBoundingClientRect(); if (r.bottom > innerHeight - 90) x.scrollIntoView({ block: 'center', behavior: 'smooth' }); } x.classList.toggle('now', on); }); };
     const start = () => {
@@ -292,9 +301,9 @@ window.FS = window.FS || {};
   };
 
   /* ---------- tuner ---------- */
-  function detect(buf, sr) {
+  function detect(buf, sr, top = 420) {
     let rms = 0; for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i]; rms = Math.sqrt(rms / buf.length); if (rms < 0.008) return null;
-    const n = buf.length >> 1, lo = Math.floor(sr / 420), hi = Math.min(n - 1, Math.floor(sr / 68)), d = new Float32Array(hi + 2); let sum = 0, tau = -1; const cm = new Float32Array(hi + 2); cm[0] = 1;
+    const n = buf.length >> 1, lo = Math.floor(sr / top), hi = Math.min(n - 1, Math.floor(sr / 68)), d = new Float32Array(hi + 2); let sum = 0, tau = -1; const cm = new Float32Array(hi + 2); cm[0] = 1;
     for (let t = 1; t <= hi + 1; t++) { let s = 0; for (let i = 0; i < n; i++) { const x = buf[i] - buf[i + t]; s += x * x; } d[t] = s; sum += s; cm[t] = s * t / (sum || 1); }
     for (let t = lo; t <= hi; t++) if (cm[t] < 0.14) { while (t + 1 <= hi && cm[t + 1] < cm[t]) t++; tau = t; break; }
     if (tau < 0) return null; const a = cm[tau - 1], b = cm[tau], c = cm[tau + 1], sh = (a - c) / (2 * (a - 2 * b + c) || 1); return sr / (tau + sh);

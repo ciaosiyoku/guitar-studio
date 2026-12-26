@@ -73,5 +73,6 @@ Titles, goals and teaching plans are in `js/data/teach.js`.
 | `timer` | Countdown | `seconds` |
 | `note` | Text box that saves | `key`, `label` |
 | `tuner` | Tuner | none |
+| `listen` | Waits for each note on a real guitar | `chord: 'Em'`, or `notes: [[string, fret], …]`, or `song` on the step with optional `bars`. Songs with two notes at once can’t be used |
 
 A new activity is a function in `js/widgets.js`: `FS.widgets.name(element, options, done)`. It returns `{ stop }`, which must silence sound and clear timers.

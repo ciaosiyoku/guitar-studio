@@ -43,7 +43,9 @@ window.FS = window.FS || {};
     ['ears', 'Golden ears', 'Get 9 of 10 on major or minor', p => p.best['ear-majmin'] >= 9],
     ['thirty', 'Smooth changer', 'Make 30 chord changes in a minute', p => Object.keys(p.best).some(k => k.startsWith('change-') && p.best[k] >= 30)],
     ['unit1', 'Unit 1', 'Finish First sounds', p => unitDone(p, 1)], ['unit2', 'Unit 2', 'Finish First tunes', p => unitDone(p, 2)], ['unit3', 'Unit 3', 'Finish Open chords', p => unitDone(p, 3)], ['unit4', 'Unit 4', 'Finish Growing player', p => unitDone(p, 4)], ['unit5', 'Unit 5', 'Finish Intermediate', p => unitDone(p, 5)], ['unit6', 'Unit 6', 'Finish Advanced', p => unitDone(p, 6)], ['unit7', 'Unit 7', 'Finish Going pro', p => unitDone(p, 7)],
-    ['bears', 'Teddy bear concert', 'Finish all 12 adventures', p => Object.keys(p.adventures).length >= 12, true]
+    ['heard', 'Heard by the app', 'Play a tune or chord on your real guitar while the app listens', p => !!p.best.heard],
+    ['plan', '12-week plan', 'Finish your 12-week plan', p => { const w = weekPlan(p); return !!w && w.finished; }],
+    ['bears', 'Teddy bear concert', 'Finish adventures 1 to 12', p => FS.adventures.slice(0, 12).every(a => p.adventures[a.id]), true]
   ];
   const songs = p => Object.keys(p.best).filter(k => k.startsWith('song-') && !(FS.song(k.slice(5)) || {}).exercise).length;
   const unitDone = (p, u) => FS.lessons.filter(l => l.u === u).every(l => p.lessons[l.id]);
@@ -51,12 +53,18 @@ window.FS = window.FS || {};
   /* Same answer all day, different every day */
   const seeded = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; };
   const unitOf = p => { const n = FS.lessons.find(l => !p.lessons[l.id]); return n ? n.u : 7; };
-  const nextLesson = p => FS.lessons.find(l => !p.lessons[l.id]) || null;
+  /* The 12-week plan: weeks finish when their lessons and the "play" item are done, at any speed */
+  function weekPlan(p) {
+    const plan = FS.plans[p.path]; if (!plan || p.plan === false) return null;
+    const isDone = (w, i) => !!((w.lessons || []).every(l => p.lessons[l]) && (!w.adv || p.adventures[w.adv]) && (!w.review || p.unitReviews[w.review]) && (p.path === 'kid' || p.planTicks[p.path + i]));
+    const done = plan.weeks.map(isDone), at = done.indexOf(false); return { plan, done, week: at < 0 ? 12 : at + 1, now: at < 0 ? null : plan.weeks[at], finished: at < 0 };
+  }
+  const nextLesson = p => { const w = weekPlan(p), order = w && !w.finished && p.path !== 'kid' ? w.plan.weeks.flatMap(x => x.lessons || []).map(i => FS.lessons[i - 1]) : []; return order.find(l => !p.lessons[l.id]) || FS.lessons.find(l => !p.lessons[l.id]) || null; };
   const nextAdventure = p => FS.adventures.find(a => !p.adventures[a.id]) || null;
   const songOfDay = p => { const u = Math.max(2, p.path === 'kid' ? 2 : unitOf(p)), pool = FS.songs.filter(s => !s.exercise && s.level <= u); return pool[Math.floor(seeded(ST.dayKey() + p.id + 'song')() * pool.length)]; };
 
   function games(u, kid) {
-    const g = [['strings', 'Find the string', { rounds: 8, kid }, 1], ['rhythm', 'Tap the rhythm', { kid, bpm: kid ? 70 : 80 }, 1], ['ear', 'High or low', { type: 'hilo', kid }, 1], ['ear', 'Major or minor', { type: 'majmin', rounds: 10 }, 3], ['chordquiz', 'Name that chord', {}, 3], ['change', 'One-minute changes', { pairs: [['Em', 'Am'], ['E', 'A'], ['A', 'D'], ['C', 'Am'], ['G', 'C'], ['D', 'G']] }, 3], ['find', 'Find the note', { to: u > 4 ? 12 : 3, rounds: 8 }, 4], ['ear', 'Is it home?', { type: 'home' }, 4], ['ear', 'How far apart?', { type: 'interval' }, 6], ['ear', 'Seventh chords', { type: 'seventh' }, 6]];
+    const g = [['listenpick', 'Play it for real', {}, 2], ['strings', 'Find the string', { rounds: 8, kid }, 1], ['rhythm', 'Tap the rhythm', { kid, bpm: kid ? 70 : 80 }, 1], ['ear', 'High or low', { type: 'hilo', kid }, 1], ['ear', 'Major or minor', { type: 'majmin', rounds: 10 }, 3], ['chordquiz', 'Name that chord', {}, 3], ['change', 'One-minute changes', { pairs: [['Em', 'Am'], ['E', 'A'], ['A', 'D'], ['C', 'Am'], ['G', 'C'], ['D', 'G']] }, 3], ['find', 'Find the note', { to: u > 4 ? 12 : 3, rounds: 8 }, 4], ['ear', 'Is it home?', { type: 'home' }, 4], ['ear', 'How far apart?', { type: 'interval' }, 6], ['ear', 'Seventh chords', { type: 'seventh' }, 6]];
     return g.filter(x => x[3] <= u);
   }
   /* Today's mix: warm-up, something to remember, a game and a song. About ten minutes. */
@@ -72,5 +80,5 @@ window.FS = window.FS || {};
   }
   const QUESTS = [['minutes', 'Practise for 10 minutes', p => (p.log[ST.dayKey()] || 0) >= 600, 2], ['mix', 'Finish today’s mix', (p, q) => q.mix, 1], ['song', 'Play a song to the end', (p, q) => q.song, 1], ['game', 'Finish two games', (p, q) => (q.game || 0) >= 2, 1], ['lesson', 'Finish a lesson', (p, q) => q.lesson, 1], ['best', 'Beat one of your best scores', (p, q) => q.best, 2], ['tune', 'Tune your guitar', (p, q) => q.tuned || q.tuneropen, 1], ['jam', 'Play with the band', (p, q) => q.jam, 1]];
   function quests(p) { const r = seeded(ST.dayKey() + p.id + 'q'), pool = QUESTS.slice(), out = []; while (out.length < 3) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]); return out; }
-  FS.progress = { LEVELS, ITEMS, BADGES, level, nextUp, stage, mix, quests, games, nextLesson, nextAdventure, songOfDay, unitOf, unitDone, lessonsDone, songs };
+  FS.progress = { weekPlan, LEVELS, ITEMS, BADGES, level, nextUp, stage, mix, quests, games, nextLesson, nextAdventure, songOfDay, unitOf, unitDone, lessonsDone, songs };
 })();

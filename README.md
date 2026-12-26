@@ -11,7 +11,9 @@ It's free, has no ads or accounts, and works without the internet once it's inst
 ## What's inside
 
 - **40 step-by-step lessons** in seven units. Each has explanations, pictures, hands-on activities, tips and a quiz.
-- **12 adventures for ages 4 to 7**, with words read aloud, simple games and a note for the grown-up on every screen.
+- **15 adventures for ages 4 to 7**, with words read aloud, simple games and a note for the grown-up on every screen.
+- **Play it for real:** the app listens to your guitar through the microphone and checks each note.
+- **12-week plans** for a 5-year-old, an adult or older child, or a group, plus a review and mini concert for each unit.
 - **24 songs and exercises** that play in time with highlighted notes. Slow them down, loop a bar, or switch off the guide.
 - **Practice tools:** tuner, metronome, strum trainer, one-minute chord changes, chord library, tune writer, and a band to play along with.
 - **Listening and memory games:** strings, rhythm, high or low, major or minor, chord shapes and notes on the neck.
@@ -39,7 +41,7 @@ Then open http://localhost:8000.
 
 ## Privacy
 
-Names, notes and progress are stored only in the browser on your device. Nothing is sent anywhere. The microphone is used only by the tuner, only while it's switched on, and the sound isn't recorded. See [PRIVACY.md](PRIVACY.md).
+Names, notes and progress are stored only in the browser on your device. Nothing is sent anywhere. The microphone is used only by the tuner and “Play it for real,” only while it's switched on, and the sound isn't recorded. See [PRIVACY.md](PRIVACY.md).
 
 ## For developers
 
@@ -53,9 +55,10 @@ Plain HTML, CSS and JavaScript, with no framework, build step or dependencies.
 | `js/audio.js` | Plucked-string sound, drums and the beat-accurate player |
 | `js/music.js` | Notes, chords, fretboards, chord boxes and tab |
 | `js/widgets.js` | Every interactive activity |
-| `js/progress.js` | Points, stage, badges, daily mix |
+| `js/listen.js` | Hears notes from a real guitar |
+| `js/progress.js` | Points, stage, badges, daily mix, 12-week plans |
 | `js/app.js` | Screens and navigation |
-| `js/data/` | Lessons, songs, adventures, teaching plans, artwork |
+| `js/data/` | Lessons, songs, adventures, 12-week plans, teaching plans, artwork |
 | `sw.js` | Offline support |
 
 Before you commit:

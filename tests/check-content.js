@@ -25,12 +25,12 @@ for (const s of g.FS.songs) {
   }
 }
 /* Lessons: ids, pictures, widgets, quizzes */
-const widgetSrc = fs.readFileSync(path.join(root, 'js/widgets.js'), 'utf8'); g.FS.widgetNames = [...widgetSrc.matchAll(/W\.(\w+) =/g)].map(m => m[1]);
+const widgetSrc = ['js/widgets.js', 'js/listen.js'].map(f => fs.readFileSync(path.join(root, f), 'utf8')).join(''); g.FS.widgetNames = [...widgetSrc.matchAll(/W\.(\w+) =/g)].map(m => m[1]);
 const L = g.FS.lessons || [], T = g.FS.teach || [], A = g.FS.adventures || [], W = g.FS.widgetNames || [];
 ok(L.length === 40, `expected 40 lessons, found ${L.length}`); ok(T.length === L.length, `teaching plans ${T.length}`);
 const step = (where, s) => {
   if (s.img) ok(fs.existsSync(path.join(root, 'assets/img', s.img + '.webp')), `${where}: missing picture ${s.img}`);
-  if (s.w) ok(W.includes(s.w), `${where}: unknown activity ${s.w}`); if (s.song) ok(g.FS.song(s.song), `${where}: unknown song ${s.song}`);
+  if (s.w) ok(W.includes(s.w), `${where}: unknown activity ${s.w}`); if (s.song) ok(g.FS.song(s.song), `${where}: unknown song ${s.song}`); if (s.a && s.a.chord && s.w === 'listen') ok(M.CHORDS[s.a.chord], `${where}: unknown chord ${s.a.chord}`); if (s.w === 'listen' && s.song) ok(g.FS.song(s.song).kind === 'tab' && !g.FS.song(s.song).tab.includes('+'), `${where}: the app can’t listen to ${s.song}`);
   const ch = s.a && (s.a.chords || (s.a.pair) || []); (ch || []).forEach(c => ok(M.CHORDS[c], `${where}: unknown chord ${c}`));
 };
 L.forEach((l, i) => {
@@ -40,6 +40,16 @@ L.forEach((l, i) => {
   ok(l.home.length >= 3 && l.goal && l.check, `lesson ${l.id} is missing a goal, check or practice`);
 });
 A.forEach(a => a.steps.forEach((s, k) => { step(`adventure ${a.id} step ${k + 1}`, s); ok(s.say, `adventure ${a.id} step ${k + 1} has nothing to say`); }));
+/* Plans: twelve weeks, and every link works */
+const P = g.FS.plans; ok(Object.keys(P).length === 3, 'expected 3 plans');
+Object.entries(P).forEach(([k, p]) => { ok(p.weeks.length === 12, `plan ${k} has ${p.weeks.length} weeks`); p.weeks.forEach((w, i) => { (w.lessons || []).forEach(l => ok(L[l - 1], `plan ${k} week ${i + 1}: lesson ${l}`)); if (w.adv) ok(A[w.adv - 1] && w.adv === i + 1, `plan ${k} week ${i + 1}: adventure ${w.adv}`); const [page, id] = w.play[1].split('/'); if (page === 'song' || page === 'listen') ok(g.FS.song(id), `plan ${k} week ${i + 1}: song ${id}`); }); });
+g.FS.units.forEach((u, i) => ok(g.FS.reviewLessons[i].length === u.rubric.length, `unit ${u.id}: review lessons`));
+/* Plan progress: nothing is finished at the start, everything is at the end */
+vm.runInContext(fs.readFileSync(path.join(root, 'js/progress.js'), 'utf8'), g);
+Object.keys(P).forEach(k => {
+  const p = { path: k, lessons: {}, adventures: {}, unitReviews: {}, planTicks: {}, badges: {}, best: {} }; let w = g.FS.progress.weekPlan(p); ok(w.week === 1 && !w.finished && !w.done.some(Boolean), `plan ${k} is not empty at the start`);
+  P[k].weeks.forEach((x, i) => { (x.lessons || []).forEach(l => { p.lessons[l] = {}; }); if (x.adv) p.adventures[x.adv] = 1; if (x.review) p.unitReviews[x.review] = {}; p.planTicks[k + i] = 1; }); w = g.FS.progress.weekPlan(p); ok(w.finished, `plan ${k} never finishes`);
+});
 if (bad.length) { console.error(bad.join('\n')); process.exit(1); }
 const words = JSON.stringify([L, A]).split(/\s+/).length;
 console.log(`All good: ${Object.keys(M.CHORDS).length} chord shapes, ${g.FS.songs.length} songs, ${L.length} lessons, ${A.length} adventures, about ${words} words of lessons.`);

@@ -2,13 +2,19 @@
 window.FS = window.FS || {};
 (function () {
   const KEY = 'guitar-studio-v1', OLD_KEY = 'first-strum-v1'; // the app's first name was First Strum
-  const blank = () => ({ version: 1, players: [], current: null, settings: { theme: 'auto', volume: 0.8, text: 'normal' } });
+  const blank = () => ({ version: 2, players: [], current: null, settings: { theme: 'auto', volume: 0.8, text: 'normal' } });
   let state = blank(), persistent = true;
 
+  /* Version 2 put the adventures in the same order as the printed 12-week plan */
+  const MOVED = { 1: 1, 2: 3, 3: 4, 4: 6, 5: 7, 6: 8, 7: 10, 8: 13, 9: 11, 10: 14, 11: 15, 12: 12 };
+  function upgrade() {
+    if ((state.version || 1) < 2) state.players.forEach(p => { const a = {}; Object.keys(p.adventures || {}).forEach(k => { a[MOVED[k] || k] = p.adventures[k]; }); p.adventures = a; });
+    state.version = 2; state.players.forEach(p => { p.planTicks = p.planTicks || {}; p.unitReviews = p.unitReviews || {}; });
+  }
   function load() {
     try {
       const raw = localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY);
-      if (raw) state = Object.assign(blank(), JSON.parse(raw));
+      if (raw) { state = Object.assign(blank(), { version: 1 }, JSON.parse(raw)); upgrade(); }
     } catch (e) { persistent = false; }
   }
   function save() {
@@ -26,7 +32,7 @@ window.FS = window.FS || {};
       id: 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36),
       name, path, avatar, lefty: !!lefty, goal: goal || (path === 'kid' ? 4 : 5),
       created: dayKey(), points: 0, lessons: {}, adventures: {}, reviews: {}, log: {}, best: {}, history: {},
-      badges: {}, notes: {}, quests: {}, seenLevel: 0
+      badges: {}, notes: {}, quests: {}, planTicks: {}, unitReviews: {}
     };
     state.players.push(p); state.current = p.id; save(); return p;
   }
@@ -63,7 +69,7 @@ window.FS = window.FS || {};
   function importData(text) {
     const d = JSON.parse(text);
     if (!d || !Array.isArray(d.players) || d.players.some(p => typeof p.name !== 'string' || !p.lessons || !p.log)) throw new Error('This file isn’t a Guitar Studio backup.');
-    state = Object.assign(blank(), d); if (!player() && state.players[0]) state.current = state.players[0].id; save();
+    state = Object.assign(blank(), { version: 1 }, d); upgrade(); if (!player() && state.players[0]) state.current = state.players[0].id; save();
   }
 
   load();
